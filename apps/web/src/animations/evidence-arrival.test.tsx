@@ -27,6 +27,14 @@ describe('R5 Evidence_Arrival markup', () => {
     expect(arrive(VERIFIED)).toMatch(/<div data-evidence-glow="true" aria-hidden="true" class="pointer-events-none [^"]*opacity-0[^"]*ring-verified[^"]*"><\/div><\/div>$/);
   });
 
+  it('R5.3 marks the raised hand with its own attribute and keeps its classes, so the skull morph finds its path', () => {
+    const html = arrive(VERIFIED);
+    expect(html).toMatch(/<svg [^>]*data-evidence-hand="true"[^>]*class="[^"]*size-9 shrink-0 text-verified[^"]*"/);
+    expect(html).not.toContain('data-evidence-handclassName');
+    expect(html).not.toContain('data-evidence-handclassname');
+    expect(arrive(FAILED)).not.toContain('data-evidence-hand');
+  });
+
   it('R5.5 adds no glow for any other tone and leaves the block unchanged', () => {
     const html = arrive(FAILED);
     expect(html).not.toContain('data-evidence-glow');
