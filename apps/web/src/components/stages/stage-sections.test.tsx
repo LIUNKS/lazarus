@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { buildLineMarkers } from '@/lib/stages/line-markers';
 import { buildScannerView, countSourceLines } from '@/lib/stages/scanner-view';
 import type { CorpseDetail, Reincarnation, SeanceSpec } from '@/lib/data/types';
 import type { StageAccess } from '@/lib/stages/controls';
@@ -32,7 +33,15 @@ vi.mock('@/lib/verification/execution', () => ({
   effectiveSampleExecution: () => ({ enabled: execution.sampleEnabled }),
 }));
 
-const { StageOverviewView, StageSectionsView, StageSections } = await import('./stage-sections');
+const { StageSectionsView, StageSections } = await import('./stage-sections');
+const { LegacySource } = await import('./legacy-source');
+
+// The legacy source of a corpse, as the page passes it (13-stage-tabs). The checks of 06 count the buttons of the stage
+// controls, so by default the source has no Curse_Markers (the buttons of 12); `withMarkers` adds them.
+function sourceOf(corpse: CorpseDetail, withMarkers = false) {
+  const view = buildScannerView(corpse.curses, countSourceLines(corpse.originalCode));
+  return <LegacySource code={corpse.originalCode} scannerView={view} markers={withMarkers ? buildLineMarkers(view.entries) : new Map()} />;
+}
 
 function render(
   access: StageAccess,
@@ -41,27 +50,21 @@ function render(
     seance?: SeanceSpec | null;
     reincarnation?: Reincarnation | null;
     liveVerificationEnabled?: boolean;
+    withMarkers?: boolean;
   } = {},
 ): string {
   const corpse = data.corpse ?? corpseDetail({ isSample: access !== 'owner', userId: access === 'owner' ? 'owner' : null });
-  // The page renders the stepper above the source and the sections below it; the helper joins them in that order.
+  // Since 13-stage-tabs one component renders the stepper and the panels, with the source in the first panel.
   return renderToStaticMarkup(
-    <>
-      <StageOverviewView
-        corpse={corpse}
-        seance={data.seance ?? null}
-        reincarnation={data.reincarnation ?? null}
-        liveVerificationEnabled={data.liveVerificationEnabled ?? true}
-      />
-      <StageSectionsView
-        corpse={corpse}
-        access={access}
-        seance={data.seance ?? null}
-        reincarnation={data.reincarnation ?? null}
-        scannerView={buildScannerView(corpse.curses, countSourceLines(corpse.originalCode))}
-        liveVerificationEnabled={data.liveVerificationEnabled ?? true}
-      />
-    </>,
+    <StageSectionsView
+      corpse={corpse}
+      access={access}
+      seance={data.seance ?? null}
+      reincarnation={data.reincarnation ?? null}
+      scannerView={buildScannerView(corpse.curses, countSourceLines(corpse.originalCode))}
+      liveVerificationEnabled={data.liveVerificationEnabled ?? true}
+      source={sourceOf(corpse, data.withMarkers ?? false)}
+    />,
   );
 }
 
@@ -269,7 +272,7 @@ describe('R2.8 R15.3 loading the stage data', () => {
     stages.load = async () => {
       throw new Error('permission denied for table seance_specs (42501)');
     };
-    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView }));
+    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView, source: sourceOf(corpse) }));
     expect(html).toContain('Something went wrong');
     expect(html).toContain('We could not load the stage results.');
     expect(html).not.toContain('id="hex-scanner"');
@@ -282,7 +285,7 @@ describe('R2.8 R15.3 loading the stage data', () => {
     stages.load = async () => {
       throw new Error('permission denied for table seance_specs (42501)');
     };
-    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView }));
+    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView, source: sourceOf(corpse) }));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(html).not.toMatch(/permission denied|seance_specs|42501/);
     // The log line names the kind of failure and carries no database text either.
@@ -290,24 +293,27 @@ describe('R2.8 R15.3 loading the stage data', () => {
     spy.mockRestore();
   });
 
-  it('R2.8 keeps the legacy source and the header out of this component, so they still render on a failure', async () => {
+  it('R2.8 13 R5.3 keeps the legacy source and drops the stepper on a failure, and leaves the header to the page', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     stages.load = async () => {
       throw new Error('boom');
     };
-    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView }));
-    // The component replaces only the stages. The page renders the header and the source before it.
+    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView, source: sourceOf(corpse) }));
+    // Amended by 13-stage-tabs (Requirement 5 criterion 3): the source moved into the stages, so it is kept here.
     expect(html).not.toContain(corpse.title);
-    expect(html).not.toContain('Legacy source');
+    expect(html).toContain('<h2 id="source-heading"');
+    expect(html.indexOf('id="source-heading"')).toBeLessThan(html.indexOf('We could not load the stage results.'));
+    expect(html).not.toContain('Resurrection stages');
+    expect(html).not.toContain('data-stage-panel');
   });
 
   it('R7.6 R2.1 resolves the access from the viewer and the corpse, never from a client value', async () => {
     stages.load = async () => ({ seance: seanceSpec({ approvedAt: null }), reincarnation: null });
     const own = corpseDetail({ isSample: false, userId: 'member-1' });
     const view = buildScannerView(own.curses, countSourceLines(own.originalCode));
-    const asOwner = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-1'), scannerView: view }));
-    const asOther = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-2'), scannerView: view }));
-    const asVisitor = renderToStaticMarkup(await StageSections({ corpse: own, viewer: null, scannerView: view }));
+    const asOwner = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-1'), scannerView: view, source: sourceOf(own) }));
+    const asOther = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-2'), scannerView: view, source: sourceOf(own) }));
+    const asVisitor = renderToStaticMarkup(await StageSections({ corpse: own, viewer: null, scannerView: view, source: sourceOf(own) }));
     expect(asOwner).toContain('data-stage-actions');
     expect(asOther).not.toContain('data-stage-actions');
     expect(asVisitor).not.toContain('data-stage-actions');
@@ -321,9 +327,9 @@ describe('R2.8 R15.3 loading the stage data', () => {
     stages.load = async () => ({ seance: seanceSpec(), reincarnation: reincarnation({ pbtPassed: null, totalRuns: null, executionTimeMs: null }) });
     try {
       execution.enabled = true;
-      const on = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-1'), scannerView: view }));
+      const on = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-1'), scannerView: view, source: sourceOf(own) }));
       execution.enabled = false;
-      const off = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-1'), scannerView: view }));
+      const off = renderToStaticMarkup(await StageSections({ corpse: own, viewer: viewerOf('member-1'), scannerView: view, source: sourceOf(own) }));
       expect(on).toContain('>Verify live<');
       expect(off).not.toContain('Verify live');
       expect(off).toContain('Live verification is not available on this server.');
@@ -340,10 +346,10 @@ describe('R2.8 R15.3 loading the stage data', () => {
       // The flag for imported code is off, and the sample still gets its button.
       execution.enabled = false;
       execution.sampleEnabled = true;
-      const member = renderToStaticMarkup(await StageSections({ corpse: sample, viewer: viewerOf('member-1'), scannerView: view }));
-      const visitor = renderToStaticMarkup(await StageSections({ corpse: sample, viewer: null, scannerView: view }));
+      const member = renderToStaticMarkup(await StageSections({ corpse: sample, viewer: viewerOf('member-1'), scannerView: view, source: sourceOf(sample) }));
+      const visitor = renderToStaticMarkup(await StageSections({ corpse: sample, viewer: null, scannerView: view, source: sourceOf(sample) }));
       execution.sampleEnabled = false;
-      const killed = renderToStaticMarkup(await StageSections({ corpse: sample, viewer: viewerOf('member-1'), scannerView: view }));
+      const killed = renderToStaticMarkup(await StageSections({ corpse: sample, viewer: viewerOf('member-1'), scannerView: view, source: sourceOf(sample) }));
       expect(member).toContain('>Verify live<');
       expect(visitor).not.toContain('Verify live');
       expect(killed).not.toContain('Verify live');
@@ -355,7 +361,7 @@ describe('R2.8 R15.3 loading the stage data', () => {
 
   it('R2.7 renders the stages that the load returned', async () => {
     stages.load = async () => ({ seance: seanceSpec(), reincarnation: reincarnation() });
-    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView }));
+    const html = renderToStaticMarkup(await StageSections({ corpse, viewer: null, scannerView, source: sourceOf(corpse) }));
     expect(html).toContain('Verified behavioral equivalence across 1,000 generated inputs.');
     expect(html).toContain('Approved on 2026-01-02');
   });
@@ -375,5 +381,64 @@ describe('R6 R14.1 stored values are text', () => {
     });
     expect(html.split(SCRIPT_ESCAPED).length - 1).toBeGreaterThanOrEqual(7);
     expect(html).not.toContain('<script>');
+  });
+});
+
+// 13-stage-tabs: the server-rendered markup is Plain_Mode (the tab roles are added by the mount effect).
+describe('13 stage tabs (server markup)', () => {
+  const corpse = corpseDetail({
+    isSample: true,
+    userId: null,
+    curses: [curseRow({ id: 'c1', lineNumber: 1 })],
+    curseCount: 1,
+  });
+  const html = render('visitor', { corpse, seance: seanceSpec(), reincarnation: reincarnation() });
+
+  it('R1.1 R1.5 renders the stepper, then the three panels in order, with the source before the Hex Scanner section', () => {
+    const panels = [...html.matchAll(/<div id="([a-z-]+-panel)" data-stage-panel="true"[^>]*>/g)].map((match) => match[1]);
+    expect(panels).toEqual(['hex-scanner-panel', 'seance-chamber-panel', 'laboratory-panel']);
+    expect(html.indexOf('</nav>')).toBeLessThan(html.indexOf('id="hex-scanner-panel"'));
+    const first = html.slice(html.indexOf('id="hex-scanner-panel"'), html.indexOf('id="seance-chamber-panel"'));
+    expect(first).toContain('<h2 id="source-heading"');
+    expect(first.indexOf('id="source-heading"')).toBeLessThan(first.indexOf('id="hex-scanner"'));
+    expect(first).toContain('id="source-line-1"');
+  });
+
+  it('R2.4 shows only the Hex Scanner panel in the server HTML', () => {
+    expect(html).toMatch(/<div id="hex-scanner-panel" data-stage-panel="true"(?![^>]*hidden)[^>]*>/);
+    expect(html).toMatch(/<div id="seance-chamber-panel" data-stage-panel="true"[^>]*hidden=""/);
+    expect(html).toMatch(/<div id="laboratory-panel" data-stage-panel="true"[^>]*hidden=""/);
+  });
+
+  it('R4.1 R4.2 is a plain nav of three tabbable links with a noscript style that shows every panel', () => {
+    expect(html).toContain('<nav aria-label="Resurrection stages">');
+    const links = [...html.matchAll(/<a id="([a-z-]+-tab)" href="#([a-z-]+)"([^>]*)>/g)];
+    expect(links.map((match) => [match[1], match[2]])).toEqual([
+      ['hex-scanner-tab', 'hex-scanner'],
+      ['seance-chamber-tab', 'seance-chamber'],
+      ['laboratory-tab', 'laboratory'],
+    ]);
+    for (const link of links) {
+      expect(link[3]).not.toContain('role="tab"');
+      expect(link[3]).not.toContain('tabindex');
+      expect(link[3]).not.toContain('aria-selected');
+    }
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('role="tabpanel"');
+    expect(html).toContain('<noscript><style>[data-stage-panel][hidden]{display:block}</style></noscript>');
+  });
+
+  it('R4.3 keeps the section ids and the line ids', () => {
+    for (const id of ['hex-scanner', 'seance-chamber', 'laboratory', 'source-heading', 'source-line-1']) expect(html).toContain(`id="${id}"`);
+  });
+
+  it('R1.6 keeps the read-only notice above the stepper', () => {
+    expect(html.indexOf('These results are precomputed and read-only.')).toBeLessThan(html.indexOf('<nav aria-label="Resurrection stages">'));
+  });
+
+  it('12 R4.1 keeps the Curse_Markers of the source inside the Hex Scanner panel', () => {
+    const marked = render('visitor', { corpse, seance: seanceSpec(), reincarnation: reincarnation(), withMarkers: true });
+    const first = marked.slice(marked.indexOf('id="hex-scanner-panel"'), marked.indexOf('id="seance-chamber-panel"'));
+    expect(first).toMatch(/<button[^>]*aria-label="Line 1: /);
   });
 });

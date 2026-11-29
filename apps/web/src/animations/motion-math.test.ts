@@ -7,6 +7,7 @@ import {
   countFrame,
   crossingTime,
   hashTarget,
+  LINE_LINK_SELECTOR,
   shouldGlide,
   sweepDuration,
   SWEEP_MAX_SECONDS,
@@ -176,5 +177,14 @@ describe('R1 motion rules (static checks)', () => {
 
   it('R1.7 uses no raw hex color in any animation module', () => {
     for (const file of sourceFiles(ANIMATIONS)) expect(readFileSync(file, 'utf8'), path.basename(file)).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+
+// 13-stage-tabs, Requirement 6 criterion 2.
+describe('the Line_Link selector', () => {
+  it('13 R6.2 glides to the source lines and leaves the stage tabs alone', () => {
+    expect(LINE_LINK_SELECTOR).toBe('a[href^="#source-line-"]');
+    expect(LINE_LINK_SELECTOR).not.toContain('Resurrection stages');
+    expect(LINE_LINK_SELECTOR).not.toContain('nav');
   });
 });
