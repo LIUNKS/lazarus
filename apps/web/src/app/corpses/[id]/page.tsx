@@ -1,17 +1,15 @@
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AnchorGlide } from '@/animations/anchor-glide';
-import { ScanBeam } from '@/animations/scan-beam';
 import { ScrollProgress } from '@/animations/scroll-progress';
-import { CodeView } from '@/components/code-view';
 import { DeleteCorpseButton } from '@/components/delete-corpse-button';
 import { ErrorState } from '@/components/error-state';
-import { FenceDivider } from '@/components/icons';
 import { LanguageBadge } from '@/components/language-badge';
 import { Notice } from '@/components/notice';
 import { SampleInvite } from '@/components/onboarding/sample-invite';
-import { StageOverviewLoader, StageSections } from '@/components/stages/stage-sections';
-import { StageOverviewSkeleton, StagesSkeleton } from '@/components/stages/stages-skeleton';
+import { LegacySource } from '@/components/stages/legacy-source';
+import { StageSections } from '@/components/stages/stage-sections';
+import { StageTabsSkeleton } from '@/components/stages/stages-skeleton';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { getViewer } from '@/lib/auth/viewer';
@@ -87,29 +85,17 @@ export default async function CorpsePage({ params, searchParams }: PageProps) {
         {isOwner ? <DeleteCorpseButton corpseId={corpse.id} title={corpse.title} /> : null}
       </header>
 
-      <Suspense fallback={<StageOverviewSkeleton />}>
-        <StageOverviewLoader corpse={corpse} />
+      {/* The stepper and the stage panels load together; the legacy source is the first part of the Hex Scanner panel. */}
+      <Suspense fallback={<StageTabsSkeleton />}>
+        <StageSections
+          corpse={corpse}
+          viewer={viewer}
+          scannerView={scannerView}
+          source={<LegacySource code={corpse.originalCode} scannerView={scannerView} markers={markers} />}
+        />
       </Suspense>
-
-      <section className="space-y-3" aria-labelledby="source-heading">
-        <h2 id="source-heading" className="font-serif text-2xl font-semibold tracking-wider">
-          Legacy source
-        </h2>
-        <ScanBeam markedLines={[...scannerView.markedLines]} lineCount={countSourceLines(corpse.originalCode)}>
-          <CodeView
-            code={corpse.originalCode}
-            markedLines={scannerView.markedLines}
-            markers={markers}
-          />
-        </ScanBeam>
-      </section>
-      <FenceDivider aria-hidden className="text-border" />
       <AnchorGlide />
       <ScrollProgress />
-
-      <Suspense fallback={<StagesSkeleton />}>
-        <StageSections corpse={corpse} viewer={viewer} scannerView={scannerView} />
-      </Suspense>
       {corpse.isSample ? <SampleInvite signedIn={viewer !== null} /> : null}
     </article>
   );

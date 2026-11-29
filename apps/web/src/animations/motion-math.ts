@@ -5,8 +5,11 @@ import { formatRunCount } from '@/lib/stages/format';
 /** Animations run only while this query matches. Otherwise the server-rendered final state stays as it is. */
 export const MOTION_QUERY = '(prefers-reduced-motion: no-preference)';
 
-/** The links that scroll smoothly: the "Line N" links of the Hex Scanner and the links of the stage overview. */
-export const LINE_LINK_SELECTOR = 'a[href^="#source-line-"], nav[aria-label="Resurrection stages"] a[href^="#"]';
+/**
+ * The links that scroll smoothly: the "Line N" links of the Hex Scanner. The stage tombstones are tabs since
+ * 13-stage-tabs (Requirement 6 criterion 2): they select a stage and never scroll, so they are not in this list.
+ */
+export const LINE_LINK_SELECTOR = 'a[href^="#source-line-"]';
 
 export const SWEEP_MIN_SECONDS = 1.2;
 export const SWEEP_MAX_SECONDS = 3.2;

@@ -16,8 +16,8 @@ function focusTarget(target: HTMLElement): void {
 }
 
 /**
- * Smooth scrolling for the Line_Links (09-motion-ux Requirement 3): the "Line N" links of the Hex Scanner and the links
- * of the stage overview. It renders nothing and adds one click listener to the document. Any click it does not handle
+ * Smooth scrolling for the Line_Links (09-motion-ux Requirement 3): the "Line N" links of the Hex Scanner. The stage
+ * tabs (13-stage-tabs) handle their own clicks and call preventDefault first, so this listener skips them. It renders nothing and adds one click listener to the document. Any click it does not handle
  * (another link, a modified click, a missing target, reduced motion) keeps the native behavior.
  */
 export function AnchorGlide() {

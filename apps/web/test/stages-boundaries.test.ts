@@ -199,9 +199,10 @@ describe('R9.8 R14.2 isolation', () => {
     expect(files.map(rel)).not.toContain('lib/supabase/server.ts');
   });
 
-  it('R9.8 only the two interactive components are client modules', () => {
+  // Amended by 13-stage-tabs: the stage tabs are the third client module (they own the selected stage).
+  it('R9.8 only the two interactive components and the stage tabs are client modules', () => {
     const clientFiles = componentSources.filter((file) => /^\s*['"]use client['"]/m.test(readFileSync(file, 'utf8'))).map((file) => path.basename(file));
-    expect(clientFiles.sort()).toEqual(['approve-seance-form.tsx', 'stage-actions.tsx']);
+    expect(clientFiles.sort()).toEqual(['approve-seance-form.tsx', 'stage-actions.tsx', 'stage-tabs.tsx']);
   });
 });
 
@@ -273,10 +274,11 @@ describe('R9.9 no streaming', () => {
 describe('R15 loading and the page', () => {
   it('R15.1 renders the stages inside a Suspense boundary whose fallback is the skeleton, and loading.tsx reserves the same layout', () => {
     const page = readFileSync(path.join(SRC, 'app', 'corpses', '[id]', 'page.tsx'), 'utf8');
-    expect(page).toContain('<Suspense fallback={<StagesSkeleton />}>');
+    // Amended by 13-stage-tabs: one skeleton reserves the stepper and one panel (Requirement 5 criterion 2).
+    expect(page).toContain('<Suspense fallback={<StageTabsSkeleton />}>');
     expect(page).toContain('<StageSections');
     const loading = readFileSync(path.join(SRC, 'app', 'corpses', '[id]', 'loading.tsx'), 'utf8');
-    expect(loading).toContain('<StagesSkeleton />');
+    expect(loading).toContain('<StageTabsSkeleton />');
   });
 
   it('R1.2 the placeholder and the old curse list are gone, and nothing imports them', () => {
