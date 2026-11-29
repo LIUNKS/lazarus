@@ -204,7 +204,8 @@ describe('every error code', () => {
             ...baseEquivalence(),
             legacyCode: loopingLegacy,
             modernCode: loopingModern,
-            callTimeoutMs: 50,
+            // The same limit covers loading the module, so it leaves room for a busy host; the loop still times out.
+            callTimeoutMs: 500,
           }),
       ],
       ['TOTAL_TIMEOUT', () => verifyEquivalence({ ...baseEquivalence(), totalTimeoutMs: 1 })],

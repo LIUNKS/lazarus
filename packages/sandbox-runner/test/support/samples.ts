@@ -3,8 +3,12 @@ import { expect } from 'vitest';
 import { liveWorkerCount } from '../../src/host/supervisor.ts';
 import type { SandboxLimits, SandboxVerifyOptions } from '../../src/types.ts';
 
-/** Small memory limits, with enough time for a normal run on a busy host. */
-export const SMALL: SandboxLimits = { wallClockTimeoutMs: 5000, maxOldGenerationSizeMb: 32, caseTimeoutMs: 1000 };
+/**
+ * Small memory limits, with enough time for a normal run on a busy host. The wall clock is 20 s: when every package
+ * runs its tests at once (`turbo run build lint test`), starting a Worker alone took more than 5 s. It stays below the
+ * 30 s test timeout, and the tests that expect a timeout use QUICK or their own caseTimeoutMs.
+ */
+export const SMALL: SandboxLimits = { wallClockTimeoutMs: 20_000, maxOldGenerationSizeMb: 32, caseTimeoutMs: 1000 };
 
 /** Test timeout for properties that start many Workers in one test (about 2 s per Worker run). */
 export const SLOW_PROPERTY_TIMEOUT_MS = 120_000;
