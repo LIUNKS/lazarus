@@ -96,3 +96,39 @@ describe('R3 Hex Scanner panel', () => {
     expect(render('owner', CURSES)).toContain('Runs the deterministic scanner. No model request.');
   });
 });
+
+// 12-grimoire-and-curse-guidance, Requirement 5.
+describe('R5 severity legend and curse type links', () => {
+  const html = render('visitor', CURSES);
+
+  it('R5.1 shows a closed details element before the list of curses by line, with every severity and a link to the Grimoire (Requirement 5)', () => {
+    const details = html.slice(html.indexOf('<details'), html.indexOf('</details>'));
+    expect(html.indexOf('<details')).toBeGreaterThan(html.indexOf('aria-label="Curses by type"'));
+    expect(html.indexOf('</details>')).toBeLessThan(html.indexOf('aria-label="Curses by line"'));
+    expect(html).toMatch(/<details(?![^>]*\sopen)[^>]*>/);
+    expect(details).toContain('<summary class="cursor-pointer font-medium">What the symbols mean</summary>');
+    for (const [label, rank] of [['FATAL', 'Most serious'], ['BLOOD CURSE', 'Serious'], ['HEX', 'Least serious']]) {
+      expect(details).toContain(`<span class="font-medium">${label}</span>`);
+      expect(details).toContain(`(${rank})`);
+    }
+    expect(details).toContain('Curse types: Eval injection, Prototype pollution.');
+    expect(details).toContain('href="/grimoire"');
+    expect(details).toContain('All terms in the Grimoire');
+  });
+
+  it('R5.1 shows no legend while no curse is stored (Requirement 5)', () => {
+    expect(render('visitor', [])).not.toContain('<details');
+  });
+
+  it('R5.2 links each badge of the curses by type to its Grimoire entry (Requirement 5)', () => {
+    const byType = html.slice(html.indexOf('aria-label="Curses by type"'), html.indexOf('</ul>', html.indexOf('aria-label="Curses by type"')));
+    expect(byType).toContain('href="/grimoire#eval-injection"');
+    expect(byType).toContain('href="/grimoire#var-hoisting"');
+    expect(byType).toContain('href="/grimoire#global-pollution"');
+    expect((byType.match(/<a /g) ?? []).length).toBe(3);
+  });
+
+  it('R5.3 gives each item of the list by line the id curse-<id> and a scroll margin (Requirement 5)', () => {
+    for (const id of ['a', 'b', 'c']) expect(html).toMatch(new RegExp(`<li id="curse-${id}" class="scroll-mt-20 `));
+  });
+});

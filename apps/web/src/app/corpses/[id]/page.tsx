@@ -19,6 +19,7 @@ import { loadCorpse } from '@/lib/data/load-corpse';
 import type { CorpseDetail } from '@/lib/data/types';
 import { firstParam, noticeMessage } from '@/lib/messages';
 import { isUuid } from '@/lib/security/uuid';
+import { buildLineMarkers } from '@/lib/stages/line-markers';
 import { buildScannerView, countSourceLines } from '@/lib/stages/scanner-view';
 import { formatDateUtc } from '@/lib/ui/format';
 
@@ -59,9 +60,8 @@ export default async function CorpsePage({ params, searchParams }: PageProps) {
   // The curses are part of the corpse query, so the lines of the source are marked without waiting for the stage data.
   const scannerView = buildScannerView(corpse.curses, countSourceLines(corpse.originalCode));
 
-  // The first curse of a line (entries are sorted by line) gives the glyph in the margin.
-  const severityByLine = new Map<number, string>();
-  for (const entry of scannerView.entries) if (!severityByLine.has(entry.lineNumber)) severityByLine.set(entry.lineNumber, entry.severity);
+  // One Curse_Marker per marked line: the most serious severity gives the glyph, and its popover lists the curses.
+  const markers = buildLineMarkers(scannerView.entries);
 
   return (
     <article className="space-y-12">
@@ -99,7 +99,7 @@ export default async function CorpsePage({ params, searchParams }: PageProps) {
           <CodeView
             code={corpse.originalCode}
             markedLines={scannerView.markedLines}
-            severityByLine={severityByLine}
+            markers={markers}
           />
         </ScanBeam>
       </section>
