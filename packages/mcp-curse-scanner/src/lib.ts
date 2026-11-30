@@ -20,6 +20,8 @@ export type {
   SourceLanguage,
 } from './scanner/types.js';
 export { LIMITS } from './scanner/limits.js';
+export { CURSE_TABLE, CURSE_TYPE_ORDER } from './scanner/constants.js';
+export type { CurseInfo } from './scanner/constants.js';
 
 export function scanCurses(source: string, sourceLanguage: SourceLanguage): ScanResult {
   return runScan(source, sourceLanguage, 'curses') as ScanResult;

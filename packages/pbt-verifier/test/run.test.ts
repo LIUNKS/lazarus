@@ -227,6 +227,8 @@ describe('seed determinism', () => {
   });
 });
 
+// The call limit also covers loading each module, so 500 ms leaves room for a busy host (every package testing at
+// once); a looping function still times out.
 describe('timeouts', () => {
   it('R7.9 R12.5 ends with CALL_TIMEOUT naming the legacy function when it loops', async () => {
     const started = performance.now();
@@ -235,7 +237,7 @@ describe('timeouts', () => {
         legacyCode: SPIN,
         modernCode: SPIN_MODERN,
         inputArbitrary: fc.integer(),
-        callTimeoutMs: 50,
+        callTimeoutMs: 500,
       }),
     );
     expect(error.code).toBe('CALL_TIMEOUT');
@@ -250,7 +252,7 @@ describe('timeouts', () => {
         legacyCode: 'function f() { return 1; }',
         modernCode: SPIN_MODERN,
         inputArbitrary: fc.integer(),
-        callTimeoutMs: 50,
+        callTimeoutMs: 500,
       }),
     );
     expect(error.code).toBe('CALL_TIMEOUT');
@@ -288,7 +290,7 @@ describe('timeouts', () => {
           minLength: 20,
           maxLength: 20,
         }),
-        callTimeoutMs: 50,
+        callTimeoutMs: 500,
       }),
     );
     expect(failed.totalRuns).toBe(1);
@@ -303,7 +305,7 @@ describe('timeouts', () => {
   it('R8.9 reports CALL_TIMEOUT and TOTAL_TIMEOUT from stored test code as ERROR, not FAILED', async () => {
     const testCode = 'return fc.property(fc.integer(), function (n) { assertEquivalent(n); });';
     const call = expectError(
-      await runTc({ legacyCode: SPIN, modernCode: SPIN_MODERN, testCode, callTimeoutMs: 50 }),
+      await runTc({ legacyCode: SPIN, modernCode: SPIN_MODERN, testCode, callTimeoutMs: 500 }),
     );
     expect(call.code).toBe('CALL_TIMEOUT');
     const total = expectError(

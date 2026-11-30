@@ -1,28 +1,17 @@
-/** Reserves the space of the stepper, which sits above the source. */
-export function StageOverviewSkeleton() {
-  return (
-    <div aria-hidden="true" className="grid grid-cols-3 gap-2 sm:gap-3">
-      {[0, 1, 2].map((index) => (
-        <div key={index} className="h-16 animate-pulse rounded-lg border border-border bg-card" />
-      ))}
-    </div>
-  );
-}
-
 /**
- * Reserves the space of the three sections while the stage data loads, so the page does not jump.
- * `loading.tsx` uses it too (after `StageOverviewSkeleton`), so both fallbacks have the same layout.
+ * Reserves the space of the stepper and one stage panel while the stage data loads (13-stage-tabs Requirement 5
+ * criterion 2), in the layout of the loaded page: three tombstones, then one panel. `loading.tsx` uses it too.
  */
-export function StagesSkeleton() {
+export function StageTabsSkeleton() {
   return (
-    <div aria-busy="true" className="space-y-8">
+    <div aria-busy="true" className="space-y-10">
       <span className="sr-only">Loading the stages</span>
-      {[0, 1, 2].map((index) => (
-        <div key={index} className="space-y-3">
-          <div className="h-7 w-40 animate-pulse rounded bg-card" />
-          <div className="h-32 animate-pulse rounded-lg border border-border bg-card" />
-        </div>
-      ))}
+      <div aria-hidden="true" className="grid grid-cols-3 gap-2 sm:gap-5">
+        {[0, 1, 2].map((index) => (
+          <div key={index} className="h-24 animate-pulse rounded-t-[60px] rounded-b-sm border border-border bg-card sm:h-36 sm:rounded-t-[120px]" />
+        ))}
+      </div>
+      <div aria-hidden="true" className="h-80 animate-pulse rounded-lg border border-border bg-card" />
     </div>
   );
 }

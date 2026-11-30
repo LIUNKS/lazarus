@@ -1,8 +1,10 @@
 import { StageActions } from '@/components/stages/stage-actions';
 import { SeverityGlyph } from '@/components/stages/severity-glyph';
+import { SeverityLegend } from '@/components/stages/severity-legend';
 import { Badge } from '@/components/ui/badge';
 import type { StageAccess, StageControls } from '@/lib/stages/controls';
 import { ROUTE_COPY, SAMPLE_MIGRATION_HINT, scanLabel, stageHeadingId } from '@/lib/stages/copy';
+import { curseTypeAnchor } from '@/lib/stages/line-markers';
 import { severityLabel, type ScannerView } from '@/lib/stages/scanner-view';
 import { pluralize } from '@/lib/ui/format';
 
@@ -61,16 +63,19 @@ export function HexScannerPanel({
             <ul aria-label="Curses by type" className="flex flex-wrap gap-2">
               {view.byType.map((row) => (
                 <li key={row.curseType}>
-                  <Badge variant="secondary">
-                    {row.label}: {row.count}
+                  <Badge asChild variant="secondary">
+                    <a href={`/grimoire#${curseTypeAnchor(row.curseType)}`}>
+                      {row.label}: {row.count}
+                    </a>
                   </Badge>
                 </li>
               ))}
             </ul>
           </div>
+          <SeverityLegend />
           <ol aria-label="Curses by line" data-reveal className="panel divide-y divide-border">
             {view.entries.map((entry) => (
-              <li key={entry.id} className="space-y-1.5 px-5 py-4 text-sm leading-relaxed">
+              <li key={entry.id} id={`curse-${entry.id}`} className="scroll-mt-20 space-y-1.5 px-5 py-4 text-sm leading-relaxed">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{entry.label}</span>
                   <Badge className="bg-curse text-curse-foreground">

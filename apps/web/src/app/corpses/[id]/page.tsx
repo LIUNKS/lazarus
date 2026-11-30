@@ -1,17 +1,15 @@
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AnchorGlide } from '@/animations/anchor-glide';
-import { ScanBeam } from '@/animations/scan-beam';
 import { ScrollProgress } from '@/animations/scroll-progress';
-import { CodeView } from '@/components/code-view';
 import { DeleteCorpseButton } from '@/components/delete-corpse-button';
 import { ErrorState } from '@/components/error-state';
-import { FenceDivider } from '@/components/icons';
 import { LanguageBadge } from '@/components/language-badge';
 import { Notice } from '@/components/notice';
 import { SampleInvite } from '@/components/onboarding/sample-invite';
-import { StageOverviewLoader, StageSections } from '@/components/stages/stage-sections';
-import { StageOverviewSkeleton, StagesSkeleton } from '@/components/stages/stages-skeleton';
+import { LegacySource } from '@/components/stages/legacy-source';
+import { StageSections } from '@/components/stages/stage-sections';
+import { StageTabsSkeleton } from '@/components/stages/stages-skeleton';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { getViewer } from '@/lib/auth/viewer';
@@ -19,6 +17,7 @@ import { loadCorpse } from '@/lib/data/load-corpse';
 import type { CorpseDetail } from '@/lib/data/types';
 import { firstParam, noticeMessage } from '@/lib/messages';
 import { isUuid } from '@/lib/security/uuid';
+import { buildLineMarkers } from '@/lib/stages/line-markers';
 import { buildScannerView, countSourceLines } from '@/lib/stages/scanner-view';
 import { formatDateUtc } from '@/lib/ui/format';
 
@@ -59,9 +58,8 @@ export default async function CorpsePage({ params, searchParams }: PageProps) {
   // The curses are part of the corpse query, so the lines of the source are marked without waiting for the stage data.
   const scannerView = buildScannerView(corpse.curses, countSourceLines(corpse.originalCode));
 
-  // The first curse of a line (entries are sorted by line) gives the glyph in the margin.
-  const severityByLine = new Map<number, string>();
-  for (const entry of scannerView.entries) if (!severityByLine.has(entry.lineNumber)) severityByLine.set(entry.lineNumber, entry.severity);
+  // One Curse_Marker per marked line: the most serious severity gives the glyph, and its popover lists the curses.
+  const markers = buildLineMarkers(scannerView.entries);
 
   return (
     <article className="space-y-12">
@@ -87,29 +85,17 @@ export default async function CorpsePage({ params, searchParams }: PageProps) {
         {isOwner ? <DeleteCorpseButton corpseId={corpse.id} title={corpse.title} /> : null}
       </header>
 
-      <Suspense fallback={<StageOverviewSkeleton />}>
-        <StageOverviewLoader corpse={corpse} />
+      {/* The stepper and the stage panels load together; the legacy source is the first part of the Hex Scanner panel. */}
+      <Suspense fallback={<StageTabsSkeleton />}>
+        <StageSections
+          corpse={corpse}
+          viewer={viewer}
+          scannerView={scannerView}
+          source={<LegacySource code={corpse.originalCode} scannerView={scannerView} markers={markers} />}
+        />
       </Suspense>
-
-      <section className="space-y-3" aria-labelledby="source-heading">
-        <h2 id="source-heading" className="font-serif text-2xl font-semibold tracking-wider">
-          Legacy source
-        </h2>
-        <ScanBeam markedLines={[...scannerView.markedLines]} lineCount={countSourceLines(corpse.originalCode)}>
-          <CodeView
-            code={corpse.originalCode}
-            markedLines={scannerView.markedLines}
-            severityByLine={severityByLine}
-          />
-        </ScanBeam>
-      </section>
-      <FenceDivider aria-hidden className="text-border" />
       <AnchorGlide />
       <ScrollProgress />
-
-      <Suspense fallback={<StagesSkeleton />}>
-        <StageSections corpse={corpse} viewer={viewer} scannerView={scannerView} />
-      </Suspense>
       {corpse.isSample ? <SampleInvite signedIn={viewer !== null} /> : null}
     </article>
   );
