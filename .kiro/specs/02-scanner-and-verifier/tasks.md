@@ -60,7 +60,7 @@ Environment notes:
     - Re-export the types and `LIMITS` from `src/lib.ts`
     - Texts are printable ASCII, 10 to 500 characters, pairwise different, without interpolation and without the Forbidden_Phrases
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 11.5, 12.1, 12.2, 12.3, 12.4_
-  - [ ]* 3.2 Write unit tests for the constants table
+  - [x]* 3.2 Write unit tests for the constants table
     - Create `test/unit/constants.test.ts`: severity mapping, ASCII range, length range, pairwise difference, absence of Forbidden_Phrases, `description` not equal to any `exorcismStrategy`
     - Optional because Property 10 covers the same rules through real findings
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6_
@@ -112,7 +112,7 @@ Environment notes:
     - Guard test `R3.13 acorn exposes checkUnreserved as a prototype method`: fail with a clear message that names the installed acorn version, says that `Es3Parser` in `src/scanner/es3-reserved.ts` relies on `Parser.prototype.checkUnreserved`, and names the fallback, when `typeof acorn.Parser.prototype.checkUnreserved` (read through a cast) is not `function`
     - Fallback, described only and not implemented unless the guard fails: replace the plugin with a post-parse check that walks the finished tree iteratively and reports the first `Identifier` (by start offset) that is not a non-computed property name or an object key and whose name is in `ES3_RESERVED_WORDS`, as a `SYNTAX_ERROR` at that identifier. Its known limit is that an unrelated later syntax error is reported instead of an earlier reserved word, which is why the plugin is the primary choice.
     - _Requirements: 3.12, 3.13_
-  - [ ]* 4.6 Write deadline unit tests
+  - [x]* 4.6 Write deadline unit tests
     - Create `test/unit/deadline.test.ts` with a fake clock: no abort at exactly the limit, abort one tick after, check frequency
     - Optional because task 5.10 tests `TIMEOUT` through the scan entry point
     - _Requirements: 12.4_
@@ -137,7 +137,7 @@ Environment notes:
     - Create `test/unit/visit.test.ts`: children are visited in source order, exit hooks run in reverse nesting order, no recursion over a 500,000-node left-leaning synthetic chain built iteratively
     - Add a child-keys completeness test: the visitor node count equals the count of a generic walk (every object with a string `type`) for sample programs
     - _Requirements: 12.3_
-  - [ ]* 5.6 Write scope unit tests
+  - [x]* 5.6 Write scope unit tests
     - Create `test/unit/scopes.test.ts`: hoisted `var` after use, nested function resolution, catch parameter visible only in its block, named function expression name, `arguments`
     - Optional because the GLOBAL_POLLUTION corpus (task 6.7) covers the same rules
     - _Requirements: 4.2, 4.5_
