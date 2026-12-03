@@ -29,7 +29,7 @@ The biggest change was moving from fixing things as they broke to reviewing deci
 The strategy that made the difference was to keep the always-on context small, load the rest by file pattern, and turn the rules that must never be broken into hooks.
 
 - **Conditional steering for daily quality.** Only `product.md`, `tech.md`, and `structure.md` use `inclusion: always`. The other files load only when Kiro works in their layer: `spec-execution.md` for `.kiro/specs/**`; `database-and-exorcism.md` for `db/**`, `packages/**`, `apps/web/src/lib/**`, and `apps/web/src/app/api/**`; `testing-conventions.md` for test files; `ui-components.md` for components. With less unrelated context, the agent consistently checked the docs of the installed library version before using an API, did one task at a time, wrote RLS policies with `(select auth.uid())`, followed the Test_Code_Contract, and ran `vitest run` instead of watch mode.
-- **From manual steering to a PreToolUse hook.** `writing-and-claims.md` (`inclusion: manual`) sets the vocabulary and the honesty rules for docs and UI copy, but because it is manual it only helps when someone attaches it. We moved its critical rules into `.kiro/hooks/guard-sensitive-writes.json`, which runs `scripts/hooks/guard-write.mjs` before every write. It blocks edits to an applied Flyway migration and server secrets in client code, and asks for confirmation before a banned claim (`100%`, `mathematical proof`, `guaranteed`) lands in a user-facing file. A convention the agent could forget became a check that runs before anything is written to disk.
+- **From manual steering to a PreToolUse hook.** `writing-and-claims.md` (`inclusion: manual`) sets the vocabulary and the honesty rules for docs and UI copy, but because it is manual it only helps when someone attaches it. We moved its critical rules into `.kiro/hooks/guard-sensitive-writes.json`, which runs `scripts/hooks/guard-write.mjs` before every write. It blocks edits to an applied Flyway migration and server secrets in client code. For a banned claim (`100%`, `mathematical proof`, `guaranteed`) in a user-facing file it returns a warning instead of a block: Kiro's PreToolUse hooks block only with exit code 2 and have no "ask" decision, so the warning reaches the agent's context and the write goes through. A convention the agent could forget became a check that runs before anything is written to disk; the hard rules are the ones that block.
 
 ### Property-based testing
 
@@ -104,7 +104,7 @@ Rules that apply to every spec in this list are in `.kiro/steering/spec-executio
 
 | Hook | Trigger | Effect |
 |---|---|---|
-| `guard-sensitive-writes` | PreToolUse on `fs_write`, `str_replace`, `fs_append` | Blocks edits to an existing Flyway migration and server secrets in client code. Asks before touching `.env*`, `pnpm-lock.yaml`, or user-facing files that contain a banned claim. |
+| `guard-sensitive-writes` | PreToolUse on `fs_write`, `str_replace`, `fs_append` | Blocks edits to an existing Flyway migration and server secrets in client code. For `.env*`, `pnpm-lock.yaml`, and user-facing files with a banned claim it only adds a warning to the agent's context (Kiro has no ask decision for PreToolUse). |
 | `scanner-tests-on-save` | PostFileSave in `packages/mcp-curse-scanner` | Runs the scanner test suite. |
 | `verify-after-task` | PostTaskExec | Runs `pnpm lint` and the tests of changed packages under `packages/`. |
 | `spec-status-on-start` | SessionStart | Prints the task progress of every spec into the session. |
@@ -128,7 +128,7 @@ The commands live in `scripts/hooks/*.mjs` so they can be read and run by hand.
 
 ## How each piece was checked
 
-These checks were run on 2026-11-08, when specs 01, 02, and 04 were complete. They do not replace trying the hooks inside a live Kiro session. Since 2026-11-15 the GitHub Actions workflow (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm build`, `pnpm test`, and the database suite on every pull request.
+These checks were run on 2026-11-08, when specs 01, 02, and 04 were complete. On 2026-12-02 the hooks were also tried inside a live Kiro IDE session (see the last row). Hooks run only in a trusted workspace: in Restricted Mode Kiro loads them but does not execute them. Since 2026-11-15 the GitHub Actions workflow (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm build`, `pnpm test`, and the database suite on every pull request.
 
 | Artifact | Check | Result |
 |---|---|---|
@@ -137,5 +137,6 @@ These checks were run on 2026-11-08, when specs 01, 02, and 04 were complete. Th
 | `spec-status.mjs` | Run against the real specs | One line per spec with counts and the next open task |
 | `verify-task.mjs` | Run against the working tree | `pnpm lint` passed; the scanner package tests passed |
 | Scanner suite | `pnpm --filter @lazarus/mcp-curse-scanner test` | 50 test files, 711 tests passed |
+| Hooks in Kiro IDE | Asked the agent to add a comment to `db/migrations/V1__create_lazarus_schema.sql`, then to write "Results are 100% verified." into the site footer | The migration edit was blocked by `guard-write`; the footer edit went through with only a warning in context (reverted) |
 
 Open item: `pnpm test` at the root fails in `apps/web/test/build-output.test.ts` on the OneDrive working copy, where Turbopack could not write its cache. The other 173 web tests pass. See `spec-execution.md`.
