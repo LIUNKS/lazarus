@@ -8,7 +8,7 @@ Lazarus was built entirely in **Kiro IDE**. Kiro CLI, Kiro Web, and Kiro Crew we
 
 | Kiro feature | Where | What it does for Lazarus |
 |---|---|---|
-| Specs | `.kiro/specs/01` to `11` | Each feature is written as requirements, design, and tasks before code. |
+| Specs | `.kiro/specs/01` to `13` | Each feature is written as requirements, design, and tasks before code. |
 | Steering | `.kiro/steering/` (8 files) | Project rules the agent loads always, by file pattern, or on request. |
 | Hooks | `.kiro/hooks/` (5 files) and `scripts/hooks/` | Guard rails and automatic checks around the agent's work. |
 | MCP | `.kiro/settings/mcp.json` | Exposes the Hex Scanner to the agent as two tools. |
@@ -20,7 +20,7 @@ Lazarus was built entirely in **Kiro IDE**. Kiro CLI, Kiro Web, and Kiro Crew we
 
 The biggest change was moving from fixing things as they broke to reviewing decisions before any code existed.
 
-- **Small, reviewable specs.** The project is 11 specs instead of one large plan. The verifier (`03-pbt-verifier`), the sandbox (`07-sandboxed-execution`), the verification route (`08-live-verification-api`), and the UI (`06-resurrection-ui`) are separate specs. Each has requirements, a design, and tasks that we could review in one sitting. We built them in dependency order: 01 and 04, 02, 03, 07, 05, 08, 06, 09, 10, 11. Spec 06 was designed against the contract in its Open Items, with a fake `fetch`, before the real routes existed. When it closed, task 7.3 re-checked that contract against the code of 05 and 08: "the contract matches in every point of Open Item 15" (`.kiro/specs/06-resurrection-ui/tasks.md`).
+- **Small, reviewable specs.** The project is 13 specs instead of one large plan. The verifier (`03-pbt-verifier`), the sandbox (`07-sandboxed-execution`), the verification route (`08-live-verification-api`), and the UI (`06-resurrection-ui`) are separate specs. Each has requirements, a design, and tasks that we could review in one sitting. We built them in dependency order: 01 and 04, 02, 03, 07, 05, 08, 06, 09, 10, 11, 12, 13. Spec 06 was designed against the contract in its Open Items, with a fake `fetch`, before the real routes existed. When it closed, task 7.3 re-checked that contract against the code of 05 and 08: "the contract matches in every point of Open Item 15" (`.kiro/specs/06-resurrection-ui/tasks.md`).
 - **The agent stayed in scope.** Every `tasks.md` starts with Preconditions and Scope. At the end of 08, three slow property tests of 07 timed out under parallel load. 08 forbids changes under `packages/` (Requirement 12, criterion 6), so the agent did not fix them inside 08. It recorded the problem in the task notes, and the fix shipped as its own PR (`fix/sandbox-runner-test-timeouts`). In task 7.8 of `.kiro/specs/08-live-verification-api/tasks.md`, the sample `batch-calculator` uses `eval`. That collides with the rule that live runs never allow dynamic code, while Requirement 11 expected all three samples to verify. The agent did not bend the test to pass. The test asserts the real behavior (two samples verified, `batch-calculator` inconclusive, nothing stored), and a task note names the contradiction and the two ways to resolve it.
 - **Assumptions checked early.** Plans include spikes and measured Open Items. In 07 we measured that `process.memoryUsage().arrayBuffers` on the host stayed at 0 MB while a Worker held 192 MB, so the planned memory watchdog would never have fired. The supervisor uses `worker.getHeapStatistics()` instead (`.kiro/specs/07-sandboxed-execution/tasks.md`, Open Item O5). In 05 and 08 a task checks the Next.js file trace (`route.js.nft.json`) on a production build before deploying, followed by a smoke test with `next start`. With vibe coding, these false assumptions usually show up only at integration or in production.
 
@@ -55,7 +55,9 @@ The fix went through a spec (`.kiro/specs/11-multi-argument-entry/`). A second h
 | `08-live-verification-api` | `POST /api/verify`, quota, kill switch, persistence of verdicts | Complete (48 tasks) | 2026-11-14 |
 | `09-motion-ux` | GSAP motion for the four stages, with reduced-motion support | Complete (24 tasks) | 2026-11-22 |
 | `10-onboarding-invites` | What signing in adds, with the real limits | Complete (8 tasks) | 2026-11-22 |
-| `11-multi-argument-entry` | `assertEquivalentArgs` for entry functions with several parameters | Complete (5 tasks) | Not merged yet |
+| `11-multi-argument-entry` | `assertEquivalentArgs` for entry functions with several parameters | Complete (5 tasks) | 2026-11-22 |
+| `12-grimoire-and-curse-guidance` | The Grimoire glossary, curse markers in the source, severity legend | Complete (11 tasks) | 2026-11-29 |
+| `13-stage-tabs` | The stage stepper as tabs, with the legacy source in the Hex Scanner tab | 8 of 9 tasks (final checkpoint open) | 2026-11-29 |
 
 Task counts include sub-tasks and come from the `spec-status-on-start` hook. The merge dates come from the Git history.
 
@@ -78,8 +80,10 @@ The source of truth is the **Preconditions** section at the top of each `tasks.m
 | `09-motion-ux` | 04, 06 | Adds no dependency, route, or server code. It supersedes one criterion of 06 (CSS-only pending indicator) and the two static checks that enforced it. |
 | `10-onboarding-invites` | 04, 05, 06, 08, 09 | Computes the list of member capabilities from the limit constants of 05 and 08, so the copy cannot drift from the real limits. |
 | `11-multi-argument-entry` | 03, 05, 07, 08 | Found while reviewing a real import: a generated test passed one argument to `calculateShipping(weightKg, zone, isExpress)`. The shared test fixture of 05 had the same bug (`calc(a, b)` tested with one argument). |
+| `12-grimoire-and-curse-guidance` | 02, 04, 06, 09 | Adds the Grimoire page and the curse popovers. The only file outside `apps/web/` is one additive export of the scanner package. |
+| `13-stage-tabs` | 06, 09, 10, 12 | Turns the stepper into tabs as progressive enhancement: without JavaScript every section is shown, as before. |
 
-Order used in this project: **01 and 04, 02, 03, 07, 05, 08, 06, 09, 10**. Specs 09 and 10 came last: they build on the panels of 06 and the limits of 05 and 08. Live verification of code that a member imported ships switched off (`USER_EXECUTION_ENABLED` is `false`); members can still run the sample corpses live.
+Order used in this project: **01 and 04, 02, 03, 07, 05, 08, 06, 09, 10, 11, 12, 13**. Specs 09, 10, 12, and 13 build on the panels of 06 (10 also on the limits of 05 and 08); 11 came from reviewing a real import. Live verification of code that a member imported ships switched off (`USER_EXECUTION_ENABLED` is `false`); members can still run the sample corpses live.
 
 Rules that apply to every spec in this list are in `.kiro/steering/spec-execution.md`, and the `spec-status-on-start` hook prints the current progress at the start of each session.
 
