@@ -172,7 +172,7 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm
 
 Lazarus was built spec by spec in Kiro IDE. In short:
 
-- **Specs:** 11 specs in `.kiro/specs/`, each with EARS requirements, a design with numbered correctness properties, and tasks that cite the criteria they implement.
+- **Specs:** 13 specs in `.kiro/specs/`, each with EARS requirements, a design with numbered correctness properties, and tasks that cite the criteria they implement.
 - **Steering:** 8 files in `.kiro/steering/`. Three load always, four load by file pattern (database, UI, tests, specs), and one (`writing-and-claims.md`) is attached by hand when writing text that makes claims.
 - **Hooks:** 5 hooks in `.kiro/hooks/`. One blocks edits to applied migrations and server secrets in client code before the write happens. Others run the scanner tests on save, run lint and tests after each spec task, print spec progress at session start, and review each new migration against the RLS rules.
 - **MCP:** the Hex Scanner is also an MCP server (`scan_ast_curses`, `extract_function_signatures`), so the agent and the product use the same analyzer and report the same findings.
